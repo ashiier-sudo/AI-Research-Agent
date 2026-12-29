@@ -10,6 +10,7 @@ Built with [CrewAI](https://docs.crewai.com), Google Gemini, DuckDuckGo search a
 AI-Research-Agent/
 ├── app.py                        The web page
 ├── research_agent.py             The AI agent, search tool and model list
+├── pdf_export.py                 Makes the PDF download
 ├── requirements.txt              Libraries to install
 ├── README.md                     This guide
 ├── .gitignore                    Files that must not go to GitHub

@@ -6,6 +6,7 @@ import threading
 import streamlit as st
 from streamlit.runtime.scriptrunner import add_script_run_ctx, get_script_run_ctx
 
+from pdf_export import make_pdf
 from research_agent import (
     DEPTHS,
     AllModelsBusyError,
@@ -61,7 +62,13 @@ def show_past_report(index):
 def file_name(topic):
     """Turn a topic into a safe file name."""
     name = re.sub(r"[^\w]+", "-", topic.lower()).strip("-")
-    return f"{name[:50] or 'report'}.md"
+    return f"{name[:50] or 'report'}.pdf"
+
+
+@st.cache_data(show_spinner=False, max_entries=50)
+def report_pdf(text):
+    """Make the PDF once and remember it, so the page stays fast."""
+    return make_pdf(text)
 
 
 def make_step_writer(status):
@@ -179,10 +186,10 @@ if st.session_state.current is not None:
             st.link_button(title[:90], url, width="stretch")
 
     st.download_button(
-        "Download report",
-        report["report"],
+        "Download PDF",
+        report_pdf(report["report"]),
         file_name=file_name(report["topic"]),
-        mime="text/markdown",
+        mime="application/pdf",
         icon=":material/download:",
         on_click="ignore",
     )
