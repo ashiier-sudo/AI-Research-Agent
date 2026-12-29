@@ -1,0 +1,15 @@
+[theme]
+base = "light"
+primaryColor = "#1F5C4A"
+backgroundColor = "#FBFAF6"
+secondaryBackgroundColor = "#F0EEE6"
+textColor = "#1E2421"
+linkColor = "#1F5C4A"
+borderColor = "#DAD7CB"
+showWidgetBorder = true
+baseRadius = "medium"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+headingFont = "Newsreader:https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600&display=swap"
+
+[browser]
+gatherUsageStats = false

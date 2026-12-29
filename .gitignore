@@ -1,0 +1,8 @@
+# Never upload your real API key
+.streamlit/secrets.toml
+.env
+
+# Python files that do not belong on GitHub
+.venv/
+__pycache__/
+*.pyc
