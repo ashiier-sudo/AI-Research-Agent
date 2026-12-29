@@ -14,15 +14,15 @@ from research_agent import (
 )
 
 EXAMPLES = [
-    "How AI is changing healthcare",
+    "AI in healthcare",
     "Solar energy in South Asia",
     "Is remote work here to stay?",
 ]
 
 DEPTH_HELP = {
-    "Quick": "2 searches, about 500 words",
-    "Standard": "4 searches, about 1,000 words",
-    "Deep": "6 searches, about 1,600 words",
+    "Quick": "About 500 words",
+    "Standard": "About 1,000 words",
+    "Deep": "About 1,600 words",
 }
 
 st.set_page_config(page_title="AI Research Agent", page_icon=":material/menu_book:")
