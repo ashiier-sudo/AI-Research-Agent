@@ -1,6 +1,7 @@
 """The brain of the app: one CrewAI agent that searches the web and writes a report."""
 
 import os
+import time
 
 # These settings must come before "import crewai".
 os.environ["CREWAI_DISABLE_TELEMETRY"] = "true"
@@ -13,6 +14,7 @@ from functools import lru_cache
 from crewai import LLM, Agent, Crew, Process, Task
 from crewai.tools import tool
 from ddgs import DDGS
+from google.genai import types
 
 # The app tries these models from top to bottom.
 # Each model has its own free limit, so when one is full we use the next one.
@@ -24,6 +26,10 @@ MODELS = [
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
 ]
+
+# When a model fails, all visitors skip it for this many seconds.
+REST_SECONDS = 300
+resting_until = {}
 
 # Report size: how many searches the agent makes and how long the report is.
 DEPTHS = {
@@ -76,7 +82,17 @@ def make_search_tool(sources, on_step):
 
 def make_llm(model, api_key):
     """Connect to one Gemini model."""
-    llm = LLM(model=f"gemini/{model}", api_key=api_key)
+    # Wait at most 45 seconds for an answer and do not repeat a failed request.
+    # Moving to the next model is faster than waiting for a busy one.
+    http_options = types.HttpOptions(
+        timeout=45_000,  # milliseconds
+        retry_options=types.HttpRetryOptions(attempts=1),
+    )
+    llm = LLM(
+        model=f"gemini/{model}",
+        api_key=api_key,
+        client_params={"http_options": http_options},
+    )
     # CrewAI looks for a version number in the model name to decide if the model can
     # use tools. "gemini-helium" has no number, so we switch tools on ourselves.
     llm.supports_tools = True
@@ -147,6 +163,7 @@ def is_busy_error(message):
     words = [
         "429", "resource_exhausted", "quota", "rate limit",  # free limit reached
         "500", "503", "504", "unavailable", "overloaded",    # Google is busy
+        "timeout", "timed out", "deadline",                  # model is too slow
         "404", "not_found",                                  # model was removed
         "none or empty",                                     # model sent an empty answer
     ]
@@ -155,7 +172,10 @@ def is_busy_error(message):
 
 def run_research(topic, depth, api_key, on_step=print):
     """Research a topic. Returns the report, the model used and the pages found."""
-    for model in MODELS:
+    now = time.time()
+    ready = [model for model in MODELS if resting_until.get(model, 0) < now]
+
+    for model in ready or MODELS:
         sources = {}
         on_step(f"Starting with {model}")
         crew, inputs = build_crew(model, topic, depth, api_key, sources, on_step)
@@ -168,6 +188,7 @@ def run_research(topic, depth, api_key, on_step=print):
                 raise InvalidKeyError from error
             if not is_busy_error(message):
                 raise
+            resting_until[model] = time.time() + REST_SECONDS
             on_step(f"{model} is busy or over its free limit. Trying the next model.")
 
     raise AllModelsBusyError
